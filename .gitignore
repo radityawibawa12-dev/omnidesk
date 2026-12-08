@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+dist/
+dist-ssr/
+
+# rust / tauri
+src-tauri/target/
+src-tauri/gen/
+
+# env & secrets
+.env
+.env.local
+*.local
+
+# os
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# logs
+*.log
+npm-debug.log*

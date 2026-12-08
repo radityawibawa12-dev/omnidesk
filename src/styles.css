@@ -1,0 +1,215 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --shell: #0c0d10;
+  --panel: #101216;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --citrus: #d8f36b;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: transparent;
+  color: #f4f5f7;
+  font-family: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  user-select: none;
+}
+
+::selection {
+  background: rgba(216, 243, 107, 0.28);
+  color: #fff;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+@layer components {
+  .shell {
+    @apply relative flex h-full w-full flex-col overflow-hidden;
+    border-radius: 18px;
+    background:
+      radial-gradient(120% 90% at 50% -20%, rgba(216, 243, 107, 0.055), transparent 55%),
+      linear-gradient(180deg, #101216 0%, #0b0c0f 60%, #090a0c 100%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow:
+      0 30px 90px -30px rgba(0, 0, 0, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.024;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    z-index: 0;
+  }
+
+  .surface {
+    @apply rounded-xl border border-white/[0.06] bg-white/[0.02];
+  }
+
+  .surface-hover {
+    @apply transition-colors duration-150 hover:border-white/[0.12] hover:bg-white/[0.04];
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-white/[0.08] px-2 py-0.5 text-2xs font-medium uppercase tracking-[0.08em] text-mist-400;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-white/[0.08] bg-black/20 px-3 py-2 text-[13px] text-mist-100 outline-none transition placeholder:text-mist-500 focus:border-citrus-400/50 focus:bg-black/30 focus:ring-2 focus:ring-citrus-400/10;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-1.5 rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 py-1.5 text-[12px] font-medium text-mist-200 transition hover:border-white/[0.16] hover:bg-white/[0.06] active:translate-y-px disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply border-citrus-400/30 bg-citrus-400/10 text-citrus-300 hover:border-citrus-400/50 hover:bg-citrus-400/15;
+  }
+
+  .btn-ghost {
+    @apply border-transparent bg-transparent text-mist-400 hover:bg-white/[0.05] hover:text-mist-100;
+  }
+
+  .btn-danger {
+    @apply border-signal-danger/20 bg-signal-danger/[0.06] text-signal-danger hover:border-signal-danger/40 hover:bg-signal-danger/10;
+  }
+
+  .icon-btn {
+    @apply flex h-7 w-7 items-center justify-center rounded-md text-mist-400 transition hover:bg-white/[0.07] hover:text-mist-100 active:translate-y-px disabled:pointer-events-none disabled:opacity-30;
+  }
+
+  .kbd {
+    @apply inline-flex h-5 min-w-[20px] items-center justify-center rounded border border-white/[0.09] bg-white/[0.04] px-1 font-mono text-[10px] font-medium text-mist-400;
+  }
+
+  .scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
+
+  .scroll-area::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scroll-area::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .scroll-area::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .rail-item {
+    @apply relative flex h-9 w-9 items-center justify-center rounded-lg text-mist-500 transition-colors duration-150 hover:bg-white/[0.05] hover:text-mist-200;
+  }
+
+  .rail-item[data-active="true"] {
+    @apply bg-citrus-400/[0.09] text-citrus-300;
+  }
+
+  .rail-item[data-active="true"]::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    height: 18px;
+    width: 2px;
+    transform: translateY(-50%);
+    border-radius: 2px;
+    background: var(--citrus);
+    box-shadow: 0 0 12px rgba(216, 243, 107, 0.6);
+  }
+
+  .row-hover-actions {
+    @apply opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100;
+  }
+
+  .modal-backdrop {
+    @apply absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-6;
+    backdrop-filter: blur(6px);
+    animation: fade-in 120ms ease-out;
+  }
+
+  .modal-card {
+    @apply relative w-full max-w-[520px] overflow-hidden rounded-xl2 border border-white/[0.1] bg-ink-900 shadow-panel;
+    animation: modal-in 160ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-toast {
+  animation: toast-in 180ms ease-out both;
+}
+
+.noise-citrus {
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(216, 243, 107, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 90%, rgba(141, 166, 255, 0.08), transparent 50%);
+}
