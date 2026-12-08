@@ -1,11 +1,8 @@
 # OmniDesk
 
-Launcher utilitas Windows serba-ada dalam satu jendela kecil. Tekan **Alt + Space**
-kapan saja untuk memunculkan command palette yang berisi clipboard history, vault
-snippet, screenshot + OCR, timer fokus, dan file drop ke cloud.
+Launcher utilitas Windows serba-ada dalam satu jendela kecil. Tekan **Alt + Space** kapan saja untuk memunculkan command palette yang berisi clipboard history, vault snippet, screenshot + OCR, timer fokus, dan file drop ke cloud.
 
-Seluruh data ditulis **lokal dulu** (SQLite) lalu disinkronkan ke Supabase secara
-offline-first. Jadi app tetap jalan penuh saat internet mati.
+Seluruh data ditulis **lokal dulu** (SQLite) lalu disinkronkan ke Supabase secara offline-first. Jadi app tetap jalan penuh saat internet mati.
 
 ---
 
@@ -18,7 +15,7 @@ offline-first. Jadi app tetap jalan penuh saat internet mati.
 | **Screenshot** | Capture seluruh virtual desktop (multi-monitor), OCR lokal via `Windows.Media.Ocr`, preview, upload ke bucket privat + signed URL 7 hari. |
 | **Focus** | Pomodoro (25/5, 50/10, 90/20) yang hidup di backend Rust + tracker aplikasi foreground per hari. |
 | **File drop** | Drag & drop / browse file, upload ke `omnidesk-uploads`, salin signed URL. |
-| **Settings** | Akun Supabase, koneksi, retensi, hotkey, autostart, status sync. |
+| **Settings** | Akun Supabase, koneksi, retensi, hotkey, autostart, status sync, plus fitur baru. |
 
 Ikon tray menyediakan: buka, pause clipboard, pause tracker, sync now, quit.
 
@@ -31,6 +28,7 @@ Ikon tray menyediakan: buka, pause clipboard, pause tracker, sync now, quit.
 - **Lokal**: SQLite via `sqlx` (WAL), outbox pattern untuk sinkronisasi.
 - **Cloud**: Supabase (Postgres + Auth GoTrue + Storage), dipanggil lewat REST dari Rust.
 - **Windows APIs**: `arboard` (clipboard), GDI (screen capture), WinRT OCR, DPAPI (enkripsi session), `windows` 0.58.
+- **Fitur tambahan**: Startup Manager, Duplicate Finder, Quick Cleanup, System Monitor.
 
 ---
 
@@ -90,27 +88,20 @@ npm run tauri:build     # hasil: src-tauri/target/release/bundle/nsis
 Hasil build:
 
 - `src-tauri/target/release/omnidesk.exe` — binary portable (jalankan langsung)
-- `src-tauri/target/release/bundle/nsis/OmniDesk_0.1.0_x64-setup.exe` — installer
-  per-user (tidak butuh admin)
+- `src-tauri/target/release/bundle/nsis/OmniDesk_0.1.0_x64-setup.exe` — installer per-user (tidak butuh admin)
 
 ### Build lewat GitHub Actions
 
-`.github/workflows/release.yml` sudah disiapkan. Push tag versi untuk memicu build
-otomatis di runner `windows-latest`:
+`.github/workflows/release.yml` sudah disiapkan. Push tag versi untuk memicu build otomatis di runner `windows-latest`:
 
 ```powershell
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Workflow akan membuat **draft GitHub Release** berisi installer NSIS + binary
-portable. Bisa juga dijalankan manual dari tab **Actions → Release → Run workflow**.
+Workflow akan membuat **draft GitHub Release** berisi installer NSIS + binary portable. Bisa juga dijalankan manual dari tab **Actions → Release → Run workflow**.
 
-Rilis publik di-build dengan `OMNIDESK_SKIP_EMBED=1`, jadi **tidak ada kredensial
-Supabase yang tertanam** di binary. Isi URL + anon key di tab Settings saat
-pertama kali dibuka. Kalau kamu tetap ingin menanam default lewat CI, hapus env
-`OMNIDESK_SKIP_EMBED` di workflow dan tambahkan repo secrets `VITE_SUPABASE_URL`
-dan `VITE_SUPABASE_ANON_KEY`.
+**Rilis publik di-build dengan `OMNIDESK_SKIP_EMBED=1`**, jadi **tidak ada kredensial Supabase yang tertanam** di binary. Isi URL + anon key di tab Settings saat pertama kali dibuka. Kalau kamu tetap ingin menanam default lewat CI, hapus env `OMNIDESK_SKIP_EMBED` di workflow dan tambahkan repo secrets `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
 
 Hanya UI di browser (data demo, tanpa backend):
 
@@ -120,22 +111,22 @@ npm run dev             # http://localhost:1420
 
 ### Environment
 
-`.env` di root berisi kredensial proyek Supabase aktif untuk build lokal. `build.rs`
-membaca `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` lalu menanamkannya sebagai
-nilai default ke binary (`option_env!`).
-
-Untuk **rilis publik**, build dengan `OMNIDESK_SKIP_EMBED=1` agar binary bersih
-tanpa kredensial:
+`.env` di root berisi kredensial proyek Supabase aktif untuk **build lokal** (jika `OMNIDESK_SKIP_EMBED` tidak di-set). Untuk **rilis publik**, build dengan `OMNIDESK_SKIP_EMBED=1` agar binary bersih tanpa kredensial:
 
 ```powershell
+# Build publik: tidak ada kredensial yang tertanem
 $env:OMNIDESK_SKIP_EMBED = "1"
 npm run tauri:build
 ```
 
-Anon key memang aman dikirim di client selama **RLS** aktif di semua tabel; key
-tetap bisa diisi/ditimpa dari tab Settings.
+```powershell
+# Build lokal dengan kredensial terpain (untuk pengembangan cepat)
+npm run tauri:build
+```
 
-> Ganti proyek: cukup edit `.env` (build lokal), atau isi URL + anon key baru di Settings.
+Anon key memang aman dikirim di client selama **RLS** aktif di semua tabel; key tetap bisa diisi/ditimpa dari tab Settings.
+
+> Ganti proyek: cukup edit `.env` (build lokal tanpa `OMNIDESK_SKIP_EMBED`), atau isi URL + anon key baru di Settings.
 
 ---
 
@@ -147,15 +138,10 @@ tetap bisa diisi/ditimpa dari tab Settings.
    - mengambil outbox (maks 25 baris) dan mengirimnya ke Supabase REST/RPC;
    - sukses → hapus dari outbox, tandai lokal `synced`;
    - gagal → simpan `last_error` dan berhenti sampai tick berikutnya.
-4. Tiap siklus sukses juga **pull** snippet yang `updated_at`-nya lebih baru (cursor
-   disimpan di tabel `kv`), sehingga perubahan dari device lain masuk dalam hitungan
-   detik tanpa WebSocket.
-5. Konflik snippet: edit lokal yang belum tersinkron (`dirty = 1`) menang sampai
-   berhasil di-push.
+4. Tiap siklus sukses juga **pull** snippet yang `updated_at`-nya lebih baru (cursor disimpan di tabel `kv`), sehingga perubahan dari device lain masuk dalam hitungan detik tanpa WebSocket.
+5. Konflik snippet: edit lokal yang belum tersinkron (`dirty = 1`) menang sampai berhasil di-push.
 
-Ini bukan realtime instan, tapi near-realtime dan tahan offline. Untuk kebutuhan
-realtime ketat, tabel `snippets` dan `clipboard_sync` sudah ditambahkan ke
-publication `supabase_realtime`.
+Ini bukan realtime instan, tapi near-realtime dan tahan offline. Untuk kebutuhan realtime ketat, tabel `snippets` dan `clipboard_sync` sudah ditambahkan ke publication `supabase_realtime`.
 
 ---
 
@@ -180,24 +166,19 @@ supabase link --project-ref abscvemuyxhvumcpwavo
 supabase db push
 ```
 
-Atau tempel isi file migrasi ke SQL Editor. Migrasi ini idempoten
-(`create table if not exists`, `on conflict`), jadi aman dijalankan ulang.
+Atau tempel isi file migrasi ke SQL Editor. Migrasi ini idempoten (`create table if not exists`, `on conflict`), jadi aman dijalankan ulang.
 
 ---
 
 ## Keamanan
 
-- Session GoTrue disimpan terenkripsi dengan **DPAPI** (`CryptProtectData`) di
-  `%APPDATA%\OmniDesk\session.bin`; file bocor pun tidak bisa didekripsi di mesin lain.
+- Session GoTrue disimpan terenkripsi dengan **DPAPI** (`CryptProtectData`) di `%APPDATA%\OmniDesk\session.bin`; file bocor pun tidak bisa didekripsi di mesin lain.
 - Semua request ke Supabase memakai `apikey` + `Bearer` access token user.
 - Tidak ada service-role key di client.
 - OCR dan screenshot sepenuhnya on-device; baru menyentuh jaringan saat kamu menekan **Share**.
-- Activity tracker hanya mencatat **nama aplikasi** dan durasi, bukan judul window,
-  isi dokumen, atau keystroke.
+- Activity tracker hanya mencatat **nama aplikasi** dan durasi, bukan judul window, isi dokumen, atau keystroke.
 
-> **Penting:** ada 6 tabel lama di proyek Supabase yang masih **RLS-disabled** dan
-> tidak disentuh oleh migrasi ini. Lihat `supabase/security_advisory.sql` sebelum
-> membuka akses publik lebih jauh.
+> **Penting:** ada 6 tabel lama di proyek Supabase yang masih **RLS-disabled** dan tidak disentuh oleh migrasi ini. Lihat `supabase/security_advisory.sql` sebelum membuka akses publik lebih jauh.
 
 ---
 
@@ -214,17 +195,11 @@ Atau tempel isi file migrasi ke SQL Editor. Migrasi ini idempoten
 
 ## Troubleshooting
 
-- **OCR error "Windows OCR is unavailable"** → pasang language pack dengan OCR
-  (Settings → Time & Language → Language → tambahkan English (US), lalu
-  opsi *Optical character recognition*). Screenshot tetap tersimpan tanpa OCR.
-- **Hotkey tidak berfungsi** → kombinasi mungkin dipakai app lain. Ganti di Settings;
-  kalau gagal, OmniDesk mempertahankan hotkey sebelumnya dan menulis warning ke log.
-- **Sync "Not signed in"** → buat akun lewat tab Settings. Kalau email confirmation
-  aktif di Supabase, cek inbox lalu sign in.
-- **Upload 401/403** → pastikan bucket `omnidesk-uploads` ada dan policy storage
-  dari migrasi sudah terpasang.
-- **`cargo check` gagal karena WebView2** → install *WebView2 Runtime* atau
-  pastikan Visual Studio Build Tools + Windows SDK tersedia.
+- **OCR error "Windows OCR is unavailable"** → pasang language pack dengan OCR (Settings → Time & Language → Language → tambahkan English (US), lalu opsi Optical character recognition). Screenshot tetap tersimpan tanpa OCR.
+- **Hotkey tidak berfungsi** → kombinasi mungkin dipakai app lain. Ganti di Settings; kalau gagal, OmniDesk mempertahankan hotkey sebelumnya dan menulis warning ke log.
+- **Sync "Not signed in"** → buat akun lewat tab Settings. Kalau email confirmation aktif di Supabase, cek inbox lalu sign in.
+- **Upload 401/403** → pastikan bucket `omnidesk-uploads` ada dan policy storage dari migrasi sudah terpasang.
+- **`cargo check` gagal karena WebView2** → install *WebView2 Runtime* atau pastikan Visual Studio Build Tools + Windows SDK tersedia.
 
 ---
 
